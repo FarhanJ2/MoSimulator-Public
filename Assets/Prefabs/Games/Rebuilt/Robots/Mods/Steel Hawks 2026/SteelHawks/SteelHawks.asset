@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be1409438a6844eea96767966da7413b, type: 3}
+  m_Name: SteelHawks
+  m_EditorClassIdentifier: 
+  teamNumber: 2601
+  teamName: Steel Hawks
+  robotImage: {fileID: 0}
+  mainRobot:
+    displayName: Steel Hawks
+    robotPrefab: {fileID: 8001907866034121863, guid: e379282cc0f678c489810cde8f471173,
+      type: 3}
+    mainMenuPrefab: {fileID: 429221120155873743, guid: 06a9abb7da329ba4eb79c5d3edd57361,
+      type: 3}
+    spawnSelectionPrefab: {fileID: 3365453401585425795, guid: 3f2fb6787bac70046bfe806e65fca8c1,
+      type: 3}
+    preloadGamePiece: {fileID: 0}
+    tutorialCards:
+    - {fileID: 7150318464467058831, guid: 5e22c9054a8f8d541b5bb45e39110a9f, type: 3}
+    - {fileID: 3962910511049274751, guid: b13c76d967e9d2744bc66ca476d863a9, type: 3}
+    - {fileID: 4541369020428533001, guid: 988638db0c377314d918ac498711b113, type: 3}
+  alternateRobots: []
