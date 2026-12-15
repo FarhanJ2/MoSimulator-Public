@@ -6,18 +6,16 @@ using UnityEngine;
 
 public class SteelHawks : RebuiltTurretRobot
 {
-    // Joints and rollers: add serialized turret / hood / intake / shooter references here.
-
-    // PIDs and mechanism values: add serialized tuning fields here.
-
-    // Runtime state: add mechanism targets and toggles here.
-    // swmRef, swmSettings, rb, and driveController are inherited.
+    [Header("Turret")]
+    [SerializeField] private GenericTurret turret;
+    [SerializeField] private PidConstants turretPid;
 
     protected override void Init()
     {
-        // Registers HandleSwm, zone dispatch, and shooter-state dispatch exactly once.
         base.Init();
-        // TODO: Set initial PIDs, mechanism targets, and interpolation maps.
+
+        turret.Initialize(this);
+        turret.SetPid(turretPid);
 
         Scheduler.AddProtectedSystem(UpdateJoints);
         Scheduler.AddLateRecursive(UpdatePids);
@@ -25,18 +23,16 @@ public class SteelHawks : RebuiltTurretRobot
 
     private void UpdatePids()
     {
-        // TODO: Update each joint's PID constants for live tuning.
+        turret.UpdatePid(turretPid);
     }
 
     private void UpdateJoints()
     {
-        // TODO: Apply mechanism targets to the joints.
+        turret.Align(RotateAction.ReadValue<float>());
     }
 
     protected override void HandleSwm()
     {
-        // Assign the inherited swmRef (with a parent) and swmSettings in the Inspector.
-        // SOTMSettings is a struct; only the Rigidbody and Transform references can be null.
         if (rb != null && swmRef != null && swmRef.parent != null)
         {
             base.HandleSwm();
@@ -45,37 +41,16 @@ public class SteelHawks : RebuiltTurretRobot
 
     protected override void AllianceZone()
     {
-        // TODO: Aim the turret / hood at the hub and choose shooter speed.
+        turret.SetDefaultMap(GenericTurret.DefaultMap.Hub);
     }
 
     protected override void NeutralZone()
     {
-        // TODO: Choose a pass target, turret / hood targets, and shooter speed.
-    }
-
-    protected override void Intaking()
-    {
-        // TODO: Run the intake and indexer without feeding the shooter.
-    }
-
-    protected override void IntakingAndShooting()
-    {
-        // TODO: Run the intake, indexer, and shooter feed together.
-    }
-
-    protected override void Shooting()
-    {
-        // TODO: Feed fuel into the shooter.
-    }
-
-    protected override void Idling()
-    {
-        // TODO: Stop feeding and choose idle roller behavior.
+        turret.SetPassMapClosest();
     }
 
     protected override bool Aligned()
     {
-        // TODO: Return whether turret / hood alignment and flywheel speed permit shooting.
-        return false;
+        return Mathf.Abs(turret.GetError()) < 5f;
     }
 }
