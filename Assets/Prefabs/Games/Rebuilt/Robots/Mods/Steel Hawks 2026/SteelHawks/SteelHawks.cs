@@ -4,6 +4,7 @@ using MoSimCore.Enums;
 using MoSimLib;
 using RobotFramework.Components;
 using RobotFramework.Controllers.PidSystems;
+using RobotFramework.Enums;
 using UnityEngine;
 
 public class SteelHawks : RebuiltTurretRobot
@@ -11,6 +12,12 @@ public class SteelHawks : RebuiltTurretRobot
     [Header("Turret")]
     [SerializeField] private GenericTurret turret;
     [SerializeField] private PidConstants turretPid;
+
+    [Header("Intake Slider")]
+    [SerializeField] private GenericJoint intakeSlider;
+    [SerializeField] private PidConstants intakePid;
+    [SerializeField] private float intakeExtensionInches = 13f;
+    [SerializeField] private bool stayDeployed = true;
 
     [Header("Rollers")]
     [SerializeField] private RollerGroup intakeRollers;
@@ -29,14 +36,20 @@ public class SteelHawks : RebuiltTurretRobot
     private bool _mapBuilt;
     private Alliance _mapAlliance;
     private bool _inAllianceZone;
+    private bool _intakeDeployed;
+    private float _intakeTarget;
 
     protected override void Init()
     {
         base.Init();
 
         turret.SetPid(turretPid);
+        intakeSlider.SetPid(intakePid);
         hubFlywheelInterpolation.Initialize(this);
         passFlywheelInterpolation.Initialize(this);
+
+        _intakeDeployed = false;
+        _intakeTarget = 0f;
 
         Scheduler.AddProtectedSystem(UpdateJoints);
         Scheduler.AddLateRecursive(UpdatePids);
@@ -45,6 +58,7 @@ public class SteelHawks : RebuiltTurretRobot
     private void UpdatePids()
     {
         turret.UpdatePid(turretPid);
+        intakeSlider.UpdatePid(intakePid);
     }
 
     private void UpdateJoints()
@@ -57,6 +71,47 @@ public class SteelHawks : RebuiltTurretRobot
         }
 
         turret.Align(RotateAction.ReadValue<float>());
+
+        if (IntakeAction || RobotSpecial)
+        {
+            _intakeDeployed = true;
+        }
+        else if (!stayDeployed)
+        {
+            _intakeDeployed = false;
+        }
+
+        _intakeTarget = _intakeDeployed ? intakeExtensionInches : 0f;
+        intakeSlider.SetLinearTarget(_intakeTarget).withAxis(JointAxis.Z);
+    }
+
+    protected override void ShooterHandler()
+    {
+        bool intakeAndShoot = RobotSpecial;
+        bool shoot = OuttakeAction || intakeAndShoot;
+        bool intake = IntakeAction || intakeAndShoot;
+
+        if (shoot)
+        {
+            if (intake)
+            {
+                IntakingAndShooting();
+            }
+            else
+            {
+                Shooting();
+            }
+
+            if (Aligned()) Feed();
+        }
+        else if (intake)
+        {
+            Intaking();
+        }
+        else
+        {
+            Idling();
+        }
     }
 
     protected override void HandleSwm()
