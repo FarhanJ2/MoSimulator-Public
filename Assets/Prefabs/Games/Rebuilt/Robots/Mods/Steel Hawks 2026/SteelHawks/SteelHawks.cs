@@ -28,10 +28,11 @@ public class SteelHawks : RebuiltTurretRobot
     [Header("Shooter")]
     [SerializeField] private RebuiltInterpolation hubFlywheelInterpolation;
     [SerializeField] private RebuiltInterpolation passFlywheelInterpolation;
+    [SerializeField] private float manualShotRpm = 3000f;
     [SerializeField] private float intakeRpm = 2000f;
     [SerializeField] private float spindexerRpm = 600f;
     [SerializeField] private float kickerRpm = 1500f;
-    [SerializeField] private float turretTolerance = 5f;
+    [SerializeField] private float turretTolerance = 10f;
 
     private bool _mapBuilt;
     private Alliance _mapAlliance;
@@ -87,8 +88,10 @@ public class SteelHawks : RebuiltTurretRobot
 
     protected override void ShooterHandler()
     {
+        bool manual = ManualShoot;
+        bool pass = AutoPass;
         bool intakeAndShoot = RobotSpecial;
-        bool shoot = OuttakeAction || intakeAndShoot;
+        bool shoot = OuttakeAction || manual || pass || intakeAndShoot;
         bool intake = IntakeAction || intakeAndShoot;
 
         if (shoot)
@@ -102,7 +105,14 @@ public class SteelHawks : RebuiltTurretRobot
                 Shooting();
             }
 
-            if (Aligned()) Feed();
+            if (manual || Aligned())
+            {
+                Feed();
+            }
+            else
+            {
+                HoldFeed(intake);
+            }
         }
         else if (intake)
         {
@@ -125,8 +135,17 @@ public class SteelHawks : RebuiltTurretRobot
     protected override void AllianceZone()
     {
         _inAllianceZone = true;
-        turret.SetDefaultMap(GenericTurret.DefaultMap.Hub);
-        hubFlywheelInterpolation.SetDefaultMap(DefaultMap.Hub);
+
+        if (AutoPass)
+        {
+            turret.SetPassMapClosest();
+            passFlywheelInterpolation.SetPassMapClosest();
+        }
+        else
+        {
+            turret.SetDefaultMap(GenericTurret.DefaultMap.Hub);
+            hubFlywheelInterpolation.SetDefaultMap(DefaultMap.Hub);
+        }
     }
 
     protected override void NeutralZone()
@@ -158,19 +177,41 @@ public class SteelHawks : RebuiltTurretRobot
 
     private void SpinUp()
     {
-        float rpm = _inAllianceZone
-            ? hubFlywheelInterpolation.Interpolate()
-            : passFlywheelInterpolation.Interpolate();
+        float rpm;
+        if (ManualShoot)
+        {
+            rpm = manualShotRpm;
+        }
+        else if (AutoPass || !_inAllianceZone)
+        {
+            rpm = passFlywheelInterpolation.Interpolate();
+        }
+        else
+        {
+            rpm = hubFlywheelInterpolation.Interpolate();
+        }
 
         shooterRollers?.SetRpm(rpm);
-        kickerRollers?.Stop();
-        spindexerRollers?.Stop();
     }
 
     protected override void Feed()
     {
         kickerRollers?.SetRpm(kickerRpm);
         spindexerRollers?.SetRpm(spindexerRpm);
+    }
+
+    private void HoldFeed(bool intaking)
+    {
+        kickerRollers?.Stop();
+
+        if (intaking)
+        {
+            spindexerRollers?.SetRpm(spindexerRpm);
+        }
+        else
+        {
+            spindexerRollers?.Stop();
+        }
     }
 
     protected override void Idling()
